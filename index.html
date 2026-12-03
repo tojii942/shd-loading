@@ -1,0 +1,879 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SHD – Chargement</title>
+
+<script>
+/* =====================================================================
+   RÉGLAGES DE L'ÉCRAN DE CHARGEMENT SHD
+   Tu peux modifier uniquement ce qui est entre guillemets " ".
+   ===================================================================== */
+var REGLAGES = {
+  titre: "Bienvenue sur SHD",
+  sousTitre: "忍の世界へようこそ",   // « Bienvenue dans le monde des shinobi » (mets "" pour l'enlever)
+
+  couleurTitre: "#F1ABD9",   // rose cerisier
+  couleurBarre: "#47D2ED",   // cyan chakra
+
+  // Astuces qui défilent sous la barre (le numéro « Astuce n°X » s'ajoute tout seul).
+  // Pour en ajouter une : copie une ligne, garde les guillemets et la virgule à la fin.
+  astuces: [
+    "Course chakra : appuie deux fois rapidement sur Maj (Shift) et garde-la enfoncée. Tu cours presque 2 fois plus vite !",
+    "La course chakra s'arrête si tu lâches Maj, si tu t'arrêtes, si tu attaques ou si tu entres dans l'eau.",
+    "Saut chakra (dès le niveau 10) : reste immobile, maintiens Ctrl puis maintiens Espace pour remplir la jauge bleue.",
+    "Saut chakra : relâche Espace après plus d'une seconde de charge et tu bondis là où tu regardes. 3 s de charge = saut max. Coût : 50 chakra.",
+    "Double saut : en l'air, réappuie sur Espace. Coût : 15 chakra, utilisable toutes les 3 secondes.",
+    "Pas de côté : en Mode Combat ou en course chakra, tape deux fois Q (gauche) ou D (droite). Recharge : 10 secondes.",
+    "Marche sur l'eau (Chunin et plus) : appuie sur T avant d'entrer dans l'eau. Elle consomme 10 chakra par seconde.",
+    "Recharge ton chakra : sors le Mode Combat et maintiens R. Tu ne peux pas bouger pendant ce temps, mets-toi à l'abri !",
+    "Sans recharger, ton chakra remonte tout seul, mais lentement : environ 5 minutes et demie pour une jauge pleine.",
+    "Monter en grade accélère ta recharge de chakra avec R et ta vitesse (jusqu'à +27,5 % de vitesse pour un Kage).",
+    "À 100 PV ou moins, tu tombes en PAIN : plus de jutsu ni de course. Un allié peut te porter en te regardant et en appuyant sur E.",
+    "Clic molette : lancer un kunaï (il faut en avoir sur toi).",
+    "B : menu des jutsus. Tes techniques se lancent ensuite avec les touches 1 à 6.",
+    "Dans le menu B, enregistre ta barre de jutsus comme deck, puis équipe tes decks avec la touche H.",
+    "F4 : arbre de compétences. 1re nature de chakra dès le grade d'Apprenti Genin, 2e nature au grade de Tokubetsu Jonin.",
+    "Regarde un joueur de près et appuie sur F6 pour te présenter : il connaîtra enfin ton nom.",
+    "Tape !known dans le chat pour voir la liste des personnes que tu connais.",
+    "Pour porter quelqu'un, regarde-le et fais Alt + E (il doit accepter). Réappuie sur E pour le poser.",
+    "Pour t'asseoir n'importe où, regarde l'endroit et fais Alt + E. Saute pour te relever.",
+    "En RP : /me pour une action, /do pour décrire la scène, /w pour chuchoter, /y pour crier, /looc pour le hors-RP.",
+    "G : menu des animations, pour rendre ton RP encore plus vivant.",
+    "I : inventaire · F2 : boutique · F5 : carnet · K : missives · F9 : équipe.",
+    "F1 change l'angle de la caméra · F7 : mode cinématique · F11 : mode photo.",
+    "Échap > Raccourcis : toutes les touches du serveur. Échap > Paramètres : pour les changer.",
+    "Petit PC ? Active « Performances des modes » et « Performances du HUD » dans Échap > Paramètres."
+  ],
+  dureeAstuce: 8,            // secondes d'affichage de chaque astuce
+
+  musique: "musique.ogg",    // nom du fichier musique (mets "" pour aucune musique)
+  volumeMusique: 0.5,        // de 0 (muet) à 1 (fort)
+  creditMusique: "",         // ex : "Musique : Blackmoor Ninjas – Matthew Pablo (CC-BY 3.0)"
+
+  petales: 18                // nombre de pétales qui tombent (0 = aucun)
+};
+</script>
+
+<!-- Polices « shinobi » (Google Fonts) : Shojumaru pour les titres, Yuji Boku (pinceau) pour le japonais -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<script>
+(function () {
+  function feuille(url) {
+    var l = document.createElement("link");
+    l.rel = "stylesheet"; l.href = url;
+    document.head.appendChild(l);
+  }
+  feuille("https://fonts.googleapis.com/css2?family=Shojumaru&display=block");
+  var jp = (window.REGLAGES && REGLAGES.sousTitre) || "";
+  if (jp) { // seulement les signes du sous-titre : fichier minuscule
+    feuille("https://fonts.googleapis.com/css2?family=Yuji+Boku&display=block&text=" + encodeURIComponent(jp));
+  }
+})();
+</script>
+
+<style>
+@font-face { font-family: "Montserrat SHD"; src: url("montserrat-600.woff") format("woff"); font-weight: 600; font-style: normal; }
+@font-face { font-family: "Montserrat SHD"; src: url("montserrat-800.woff") format("woff"); font-weight: 800; font-style: normal; }
+
+:root { --u: 1vw; --u: min(1vw, 1.7778vh); }
+
+html, body { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; background: #090311; }
+body {
+  font-family: "Montserrat SHD", "Segoe UI", Arial, sans-serif;
+  color: #EBE1F0;
+  -webkit-font-smoothing: antialiased;
+  cursor: default;
+  -webkit-user-select: none; user-select: none;
+}
+
+#fond {
+  position: fixed; top: 0; left: 0; right: 0; bottom: 0;
+  background-color: #090311;
+  background-image: url("fond-1080.jpg");
+  background-position: center center;
+  background-size: cover;
+  background-repeat: no-repeat;
+}
+@media (min-width: 2200px), (min-height: 1250px) {
+  #fond { background-image: url("fond-4k.jpg"); }
+}
+#ombre {
+  position: fixed; top: 0; left: 0; right: 0; bottom: 0;
+  background: linear-gradient(to bottom, rgba(9,3,17,0) 58%, rgba(9,3,17,.5) 80%, rgba(9,3,17,.88) 100%);
+}
+
+/* Pétales qui tombent */
+#petales { position: fixed; top: 0; left: 0; right: 0; bottom: 0; overflow: hidden; pointer-events: none; }
+.chute {
+  position: absolute; top: -6vh;
+  -webkit-animation: tomber linear infinite; animation: tomber linear infinite;
+  will-change: transform;
+}
+.petale {
+  display: block;
+  border-radius: 150% 0 150% 0;
+  background: linear-gradient(135deg, #FFD6EF 0%, #F49ACB 70%, #E77FBA 100%);
+  -webkit-animation: balancer ease-in-out infinite alternate; animation: balancer ease-in-out infinite alternate;
+}
+@-webkit-keyframes tomber { from { -webkit-transform: translate3d(0,0,0); } to { -webkit-transform: translate3d(-6vw,112vh,0); } }
+@keyframes tomber { from { transform: translate3d(0,0,0); } to { transform: translate3d(-6vw,112vh,0); } }
+@-webkit-keyframes balancer { from { -webkit-transform: translateX(-1.4vw) rotate(-30deg); } to { -webkit-transform: translateX(1.4vw) rotate(150deg); } }
+@keyframes balancer { from { transform: translateX(-1.4vw) rotate(-30deg); } to { transform: translateX(1.4vw) rotate(150deg); } }
+
+/* Interface du bas */
+#interface {
+  position: fixed; left: 0; right: 0; bottom: 2.6vh;
+  display: -webkit-box; display: -webkit-flex; display: flex;
+  -webkit-box-orient: vertical; -webkit-box-align: center;
+  -webkit-flex-direction: column; flex-direction: column;
+  -webkit-align-items: center; align-items: center;
+}
+/* Polices : Shojumaru (style shinobi) puis Montserrat si elle ne charge pas */
+.shinobi { font-family: "Shojumaru", "Montserrat SHD", "Segoe UI", Arial, sans-serif; font-weight: 400; }
+
+#soustitre {
+  position: relative; z-index: 3;
+  display: -webkit-box; display: -webkit-flex; display: flex;
+  -webkit-box-align: center; -webkit-align-items: center; align-items: center;
+  margin: 0 0 .5vh;
+  font-family: "Yuji Boku", "Noto Serif JP", "Yu Mincho", "MS Mincho", serif;
+  font-size: 1.3vw; font-size: calc(var(--u) * 1.3);
+  letter-spacing: .42em;
+  color: #EAF8FF;
+  text-shadow: 0 0 10px rgba(71,210,237,.85), 0 0 22px rgba(40,120,255,.5), 0 2px 6px rgba(0,0,0,.9);
+}
+#soustitre:before, #soustitre:after {
+  content: "";
+  width: 6vw; width: calc(var(--u) * 6);
+  height: 2px;
+  margin: 0 1.2vw; margin: 0 calc(var(--u) * 1.2);
+  background: linear-gradient(90deg, rgba(71,210,237,0), rgba(71,210,237,.9));
+  box-shadow: 0 0 8px rgba(71,210,237,.6);
+}
+#soustitre:after { background: linear-gradient(90deg, rgba(71,210,237,.9), rgba(71,210,237,0)); margin-left: .8vw; }
+#titre {
+  position: relative; z-index: 3;
+  margin: 0 0 2.3vh;
+  font-size: 2.85vw; font-size: calc(var(--u) * 2.85);
+  letter-spacing: .04em;
+  color: #F1ABD9;
+  text-shadow: 0 2px 10px rgba(0,0,0,.9), 0 0 22px rgba(241,171,217,.35);
+  text-align: center;
+}
+
+/* ---------- Barre de chakra ---------- */
+#barre {
+  position: relative; z-index: 1;
+  width: 50vw; width: calc(var(--u) * 50);
+  height: 1.4vw; height: calc(var(--u) * 1.4);
+  min-height: 10px;
+  border-radius: 999px;
+  background: linear-gradient(180deg, rgba(6,12,32,.82), rgba(14,26,58,.7));
+  box-shadow: inset 0 0 0 1px rgba(120,220,255,.25), inset 0 2px 6px rgba(0,0,0,.65), 0 0 18px rgba(71,210,237,.22);
+}
+#remplissage {
+  position: absolute; top: 0; left: 0; bottom: 0;
+  width: 0%;
+  border-radius: 999px;
+  overflow: hidden;
+  background: linear-gradient(90deg, #0B3FA8 0%, #1C74F2 40%, #47D2ED 82%, #CFF8FF 100%);
+  -webkit-animation: pulsation 2.4s ease-in-out infinite; animation: pulsation 2.4s ease-in-out infinite;
+}
+@-webkit-keyframes pulsation {
+  0%, 100% { box-shadow: 0 0 10px rgba(71,210,237,.6), 0 0 22px rgba(40,120,255,.35); }
+  50% { box-shadow: 0 0 16px rgba(71,210,237,.95), 0 0 36px rgba(40,120,255,.6); }
+}
+@keyframes pulsation {
+  0%, 100% { box-shadow: 0 0 10px rgba(71,210,237,.6), 0 0 22px rgba(40,120,255,.35); }
+  50% { box-shadow: 0 0 16px rgba(71,210,237,.95), 0 0 36px rgba(40,120,255,.6); }
+}
+.flux {
+  position: absolute; top: 0; left: 0; right: 0; bottom: 0;
+  background-repeat: repeat-x;
+  mix-blend-mode: screen;
+}
+#remplissage:after { /* reflet d'énergie qui traverse la jauge */
+  content: "";
+  position: absolute; top: 0; bottom: 0; left: -35%; width: 35%;
+  background: linear-gradient(90deg, rgba(255,255,255,0), rgba(225,250,255,.65), rgba(255,255,255,0));
+  -webkit-animation: reflet 1.9s ease-in-out infinite; animation: reflet 1.9s ease-in-out infinite;
+}
+@-webkit-keyframes reflet { from { left: -35%; } to { left: 100%; } }
+@keyframes reflet { from { left: -35%; } to { left: 100%; } }
+
+/* Aura de chakra (flammes) au-dessus de la jauge */
+#flammes {
+  position: absolute; left: 0; bottom: 25%;
+  width: 0;
+  height: 3.4vw; height: calc(var(--u) * 3.4);
+  pointer-events: none;
+  mix-blend-mode: screen;
+  -webkit-mask-image: linear-gradient(90deg, rgba(0,0,0,0) 0%, #000 6%, #000 94%, rgba(0,0,0,0) 100%);
+  -webkit-transform-origin: 50% 100%; transform-origin: 50% 100%;
+  -webkit-animation: vacille .42s ease-in-out infinite alternate; animation: vacille .42s ease-in-out infinite alternate;
+}
+#flammes .flux { mix-blend-mode: normal; }
+@-webkit-keyframes vacille { from { -webkit-transform: scaleY(.9); } to { -webkit-transform: scaleY(1.07); } }
+@keyframes vacille { from { transform: scaleY(.9); } to { transform: scaleY(1.07); } }
+
+/* Tête lumineuse au bout de la jauge */
+#tete {
+  position: absolute; top: 50%; left: 0;
+  width: 3.4vw; width: calc(var(--u) * 3.4);
+  height: 3.4vw; height: calc(var(--u) * 3.4);
+  margin-left: -1.7vw; margin-left: calc(var(--u) * -1.7);
+  margin-top: -1.7vw; margin-top: calc(var(--u) * -1.7);
+  border-radius: 50%;
+  pointer-events: none;
+  opacity: 0;
+  background: radial-gradient(circle, rgba(255,255,255,.95) 0%, rgba(200,246,255,.85) 14%, rgba(71,210,237,.45) 38%, rgba(40,120,255,0) 70%);
+  -webkit-animation: battement .8s ease-in-out infinite alternate; animation: battement .8s ease-in-out infinite alternate;
+}
+#tete:after {
+  content: "";
+  position: absolute; top: 50%; left: 50%;
+  width: 7vw; width: calc(var(--u) * 7);
+  height: .22vw; height: calc(var(--u) * .22);
+  margin-left: -3.5vw; margin-left: calc(var(--u) * -3.5);
+  margin-top: -.11vw; margin-top: calc(var(--u) * -.11);
+  background: linear-gradient(90deg, rgba(220,250,255,0), rgba(235,252,255,.9), rgba(220,250,255,0));
+  border-radius: 50%;
+}
+@-webkit-keyframes battement { from { -webkit-transform: scale(.82); } to { -webkit-transform: scale(1.1); } }
+@keyframes battement { from { transform: scale(.82); } to { transform: scale(1.1); } }
+
+/* Flux de chakra (animé en JavaScript) au début de la jauge */
+#fluxChakra {
+  position: absolute;
+  left: -10.4vw; left: calc(var(--u) * -10.4);
+  top: -11.7vw; top: calc(50% - var(--u) * 11.7);
+  width: 15.6vw; width: calc(var(--u) * 15.6);
+  height: 15.6vw; height: calc(var(--u) * 15.6);
+  pointer-events: none;
+  mix-blend-mode: screen;
+}
+
+/* Étincelles de chakra */
+#etincelles { position: absolute; top: 0; left: 0; right: 0; bottom: 0; pointer-events: none; }
+.etincelle {
+  position: absolute; bottom: 50%;
+  border-radius: 50%;
+  background: radial-gradient(circle, #FFFFFF 0%, #A6EEFF 45%, rgba(71,210,237,0) 75%);
+}
+
+#ligne {
+  width: 50vw; width: calc(var(--u) * 50);
+  margin-top: 1.4vh;
+  display: -webkit-box; display: -webkit-flex; display: flex;
+  -webkit-box-pack: justify;
+  -webkit-justify-content: space-between; justify-content: space-between;
+  font-weight: 600;
+  font-size: 1.33vw; font-size: calc(var(--u) * 1.33);
+  text-shadow: 0 1px 6px rgba(0,0,0,.8);
+}
+#statut { max-width: 85%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: rgba(235,225,240,.92); }
+#pourcent { color: #47D2ED; text-shadow: 0 0 10px rgba(71,210,237,.55), 0 1px 6px rgba(0,0,0,.8); }
+#ligne.shinobi { font-size: 1.2vw; font-size: calc(var(--u) * 1.2); letter-spacing: .03em; }
+
+#astuce {
+  margin-top: 1.9vh;
+  max-width: 64vw; max-width: calc(var(--u) * 64);
+  min-height: 2.6em;
+  font-weight: 600;
+  font-size: 1.05vw; font-size: calc(var(--u) * 1.05);
+  line-height: 1.3em;
+  color: rgba(246,214,236,.92);
+  text-align: center;
+  text-shadow: 0 1px 6px rgba(0,0,0,.85);
+  -webkit-transition: opacity .6s; transition: opacity .6s;
+}
+#astuce b { color: #47D2ED; font-family: "Shojumaru", "Montserrat SHD", Arial, sans-serif; font-weight: 400; letter-spacing: .03em; }
+
+#infos, #credit {
+  position: fixed; bottom: 1.5vh;
+  font-weight: 600;
+  font-size: .78vw; font-size: calc(var(--u) * .78);
+  color: rgba(235,225,240,.55);
+  text-shadow: 0 1px 4px rgba(0,0,0,.8);
+}
+#infos { left: 1.4vw; }
+#credit { right: 1.4vw; text-align: right; }
+</style>
+</head>
+<body>
+  <div id="fond"></div>
+  <div id="ombre"></div>
+  <div id="petales"></div>
+
+  <div id="interface">
+    <div id="soustitre"></div>
+    <h1 id="titre" class="shinobi">Bienvenue sur SHD</h1>
+    <div id="barre">
+      <div id="flammes"><div class="flux" id="flamme1"></div><div class="flux" id="flamme2"></div></div>
+      <div id="remplissage"><div class="flux" id="flux1"></div><div class="flux" id="flux2"></div></div>
+      <div id="etincelles"></div>
+      <div id="tete"></div>
+      <canvas id="fluxChakra"></canvas>
+    </div>
+    <div id="ligne" class="shinobi">
+      <span id="statut">Connexion au serveur…</span>
+      <span id="pourcent">0 %</span>
+    </div>
+    <div id="astuce"></div>
+  </div>
+
+  <div id="infos" class="shinobi"></div>
+  <div id="credit"></div>
+
+<script>
+(function () {
+  var R = window.REGLAGES || {};
+  function el(id) { return document.getElementById(id); }
+  function borne(v, min, max) { return Math.max(min, Math.min(max, v)); }
+  function rgb(hex) {
+    var h = String(hex || "").replace("#", "");
+    if (h.length === 3) { h = h.charAt(0) + h.charAt(0) + h.charAt(1) + h.charAt(1) + h.charAt(2) + h.charAt(2); }
+    var n = parseInt(h, 16);
+    if (isNaN(n)) { return [71, 210, 237]; }
+    return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+  }
+  function rgba(c, a) { return "rgba(" + c[0] + "," + c[1] + "," + c[2] + "," + a + ")"; }
+  var maintenant = window.performance && performance.now ? function () { return performance.now(); } : function () { return new Date().getTime(); };
+  var prochaineImage = window.requestAnimationFrame || function (f) { return setTimeout(function () { f(maintenant()); }, 33); };
+
+  var CYAN = rgb(R.couleurBarre || "#47D2ED");
+
+  /* ---------- Application des réglages ---------- */
+  if (R.titre) { el("titre").textContent = R.titre; }
+  if (R.sousTitre) { el("soustitre").textContent = R.sousTitre; } else { el("soustitre").style.display = "none"; }
+  if (R.couleurTitre) { el("titre").style.color = R.couleurTitre; }
+  if (R.couleurBarre) {
+    el("remplissage").style.backgroundImage = "linear-gradient(90deg, #0B3FA8 0%, #1C74F2 40%, " + R.couleurBarre + " 82%, #CFF8FF 100%)";
+    el("pourcent").style.color = R.couleurBarre;
+  }
+  if (R.creditMusique) { el("credit").textContent = R.creditMusique; }
+
+  /* ---------- Pétales ---------- */
+  (function () {
+    var nb = borne(parseInt(R.petales, 10) || 0, 0, 60);
+    var zone = el("petales");
+    var unite = Math.min(window.innerWidth / 100, window.innerHeight * 1.7778 / 100);
+    for (var i = 0; i < nb; i++) {
+      var duree = 9 + Math.random() * 8;
+      var taille = (0.55 + Math.random() * 0.65) * unite;
+      var chute = document.createElement("div");
+      chute.className = "chute";
+      chute.style.left = (Math.random() * 106) + "vw";
+      chute.style.webkitAnimationDuration = chute.style.animationDuration = duree + "s";
+      chute.style.webkitAnimationDelay = chute.style.animationDelay = (-Math.random() * duree) + "s";
+      var p = document.createElement("span");
+      p.className = "petale";
+      p.style.width = taille + "px";
+      p.style.height = (taille * 0.8) + "px";
+      p.style.opacity = (0.55 + Math.random() * 0.4).toFixed(2);
+      var balance = 1.6 + Math.random() * 1.6;
+      p.style.webkitAnimationDuration = p.style.animationDuration = balance + "s";
+      p.style.webkitAnimationDelay = p.style.animationDelay = (-Math.random() * balance) + "s";
+      chute.appendChild(p);
+      zone.appendChild(chute);
+    }
+  })();
+
+  /* ---------- Astuces numérotées ---------- */
+  (function () {
+    var liste = R.astuces || [];
+    var zone = el("astuce");
+    if (!liste.length) { zone.style.display = "none"; return; }
+    var b = document.createElement("b");
+    var t = document.createElement("span");
+    zone.appendChild(b); zone.appendChild(t);
+    if (R.couleurBarre) { b.style.color = R.couleurBarre; }
+    var i = Math.floor(Math.random() * liste.length);
+    function afficher() {
+      b.textContent = "Astuce n°" + (i + 1) + " : ";
+      t.textContent = liste[i];
+    }
+    afficher();
+    if (liste.length < 2) { return; }
+    var duree = Math.max(3, parseFloat(R.dureeAstuce) || 8) * 1000;
+    setInterval(function () {
+      zone.style.opacity = 0;
+      setTimeout(function () {
+        i = (i + 1) % liste.length;
+        afficher();
+        zone.style.opacity = 1;
+      }, 650);
+    }, duree);
+  })();
+
+  /* ---------- Textures d'énergie (générées une seule fois) ---------- */
+  function hasard(graine) { // générateur pseudo-aléatoire reproductible
+    return function () {
+      graine = graine + 0x6D2B79F5 | 0;
+      var t = Math.imul(graine ^ graine >>> 15, 1 | graine);
+      t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+      return ((t ^ t >>> 14) >>> 0) / 4294967296;
+    };
+  }
+  function toile(l, h) { var c = document.createElement("canvas"); c.width = l; c.height = h; return c; }
+  function flouRaccord(src, flou) { // flou qui reste raccordable à gauche/droite (texture qui boucle)
+    var W = src.width, H = src.height;
+    var triple = toile(W * 3, H), gt = triple.getContext("2d");
+    for (var k = 0; k < 3; k++) { gt.drawImage(src, k * W, 0); }
+    var large = toile(W * 3, H), g = large.getContext("2d");
+    if ("filter" in g) { g.filter = "blur(" + flou + "px)"; }
+    g.drawImage(triple, 0, 0);
+    var out = toile(W, H);
+    out.getContext("2d").drawImage(large, -W, 0);
+    return out;
+  }
+  function textureFlammes(graine, coeur) {
+    var W = 512, H = 128, r = hasard(graine);
+    var c = document.createElement("canvas"); c.width = W; c.height = H;
+    var g = c.getContext("2d");
+    var harm = [], freqs = [2, 3, 5, 8, 13, 21, 34], amps = [0.26, 0.2, 0.15, 0.12, 0.09, 0.07, 0.05];
+    for (var k = 0; k < freqs.length; k++) { harm.push([freqs[k], amps[k], r() * Math.PI * 2]); }
+    function relief(x, decal) {
+      var s = 0;
+      for (var k = 0; k < harm.length; k++) { s += harm[k][1] * Math.sin(2 * Math.PI * harm[k][0] * x / W + harm[k][2] + decal * k); }
+      return s;
+    }
+    for (var x = 0; x < W; x++) {
+      var h = borne(H * (0.5 + 0.95 * relief(x, 0)), H * 0.12, H * 0.98);
+      var d = g.createLinearGradient(0, H, 0, H - h);
+      d.addColorStop(0, rgba(CYAN, 1));
+      d.addColorStop(0.5, rgba([45, 140, 255], 0.62));
+      d.addColorStop(1, rgba([30, 80, 255], 0));
+      g.fillStyle = d; g.fillRect(x, H - h, 1, h);
+      if (coeur) {
+        var h2 = borne(H * (0.25 + 0.6 * relief(x, 1.7)), 0, H * 0.7);
+        if (h2 > 2) {
+          var d2 = g.createLinearGradient(0, H, 0, H - h2);
+          d2.addColorStop(0, "rgba(235,252,255,0.85)");
+          d2.addColorStop(1, "rgba(200,245,255,0)");
+          g.fillStyle = d2; g.fillRect(x, H - h2, 1, h2);
+        }
+      }
+    }
+    return flouRaccord(c, 3).toDataURL();
+  }
+  function textureFlux(graine) {
+    var W = 256, H = 48, r = hasard(graine);
+    var c = document.createElement("canvas"); c.width = W; c.height = H;
+    var g = c.getContext("2d");
+    g.lineCap = "round";
+    for (var n = 0; n < 9; n++) {
+      var f = 1 + Math.floor(r() * 3), f2 = 2 + Math.floor(r() * 4), ph = r() * Math.PI * 2, ph2 = r() * Math.PI * 2;
+      var cy = H * (0.15 + r() * 0.7), A = H * (0.08 + r() * 0.18), a = 0.18 + r() * 0.4;
+      g.strokeStyle = n % 3 === 0 ? "rgba(255,255,255," + a + ")" : rgba([170, 235, 255], a);
+      g.lineWidth = 1 + r() * 3.5;
+      g.beginPath();
+      for (var x = 0; x <= W; x += 2) {
+        var y = cy + A * Math.sin(2 * Math.PI * f * x / W + ph) + A * 0.45 * Math.sin(2 * Math.PI * f2 * x / W + ph2);
+        if (x === 0) { g.moveTo(x, y); } else { g.lineTo(x, y); }
+      }
+      g.stroke();
+    }
+    return flouRaccord(c, 1.5).toDataURL();
+  }
+
+  var calques = [];
+  (function () {
+    try {
+      var hBarre = el("barre").offsetHeight || 14;
+      var hFlamme = el("flammes").offsetHeight || 40;
+      var defs = [
+        ["flux1", textureFlux(11), hBarre, 256 / 48, 70, 1],
+        ["flux2", textureFlux(29), hBarre, 256 / 48, -45, 0.7],
+        ["flamme1", textureFlammes(7, true), hFlamme, 4, 38, 0.95],
+        ["flamme2", textureFlammes(19, false), hFlamme, 4, -24, 0.6]
+      ];
+      for (var i = 0; i < defs.length; i++) {
+        var d = defs[i], e = el(d[0]);
+        var largeur = Math.round(d[2] * d[3]);
+        e.style.backgroundImage = "url(" + d[1] + ")";
+        e.style.backgroundSize = largeur + "px " + d[2] + "px";
+        e.style.opacity = d[5];
+        calques.push({ e: e, largeur: largeur, vitesse: d[4] * (d[2] / 20) });
+      }
+    } catch (err) { calques = []; }
+  })();
+
+  /* ---------- Musique ---------- */
+  var audio = null, volumeJeu = 1, volumeCible = 0;
+  if (R.musique) {
+    try {
+      audio = new Audio(R.musique);
+      audio.loop = true;
+      audio.volume = 0;
+      audio.onerror = function () { audio = null; };
+    } catch (e) { audio = null; }
+  }
+  function lancerMusique() {
+    if (!audio) { return; }
+    volumeCible = borne((R.volumeMusique === undefined ? 0.5 : R.volumeMusique) * volumeJeu, 0, 1);
+    try {
+      var pr = audio.play();
+      if (pr && pr["catch"]) { pr["catch"](function () {}); }
+    } catch (e) {}
+  }
+  setInterval(function () { // fondu d'entrée de la musique
+    if (audio && audio.volume < volumeCible) { audio.volume = borne(audio.volume + 0.01, 0, volumeCible); }
+  }, 50);
+  lancerMusique();
+
+  /* ---------- Progression du chargement ---------- */
+  var etat = { total: 0, restant: 0, cible: 0, affiche: 0, maj: new Date().getTime() };
+
+  // Étapes connues de GMod -> pourcentage minimum + texte en français
+  var ETAPES = [
+    [/retrieving server info/i, 3, "Connexion au serveur…"],
+    [/mounting/i, 8, "Préparation des addons…"],
+    [/workshop complete/i, 70, "Addons du Workshop prêts"],
+    [/sending client info/i, 72, "Envoi de tes infos au serveur…"],
+    [/client info sent/i, 75, "Infos envoyées"],
+    [/received all lua/i, 80, "Fichiers Lua reçus"],
+    [/string tables?/i, 84, "Récupération des données du serveur…"],
+    [/starting lua/i, 90, "Démarrage des scripts…"],
+    [/lua started/i, 97, "Presque prêt !"]
+  ];
+
+  function viser(p) {
+    p = borne(p, 0, 99);
+    if (p > etat.cible) { etat.cible = p; }
+    etat.maj = new Date().getTime();
+  }
+  function texte(t) { el("statut").textContent = t; }
+
+  function majFichiers() {
+    if (etat.total > 0) {
+      var faits = etat.total - etat.restant;
+      viser(10 + 60 * borne(faits / etat.total, 0, 1));
+      texte("Téléchargement des fichiers… (" + faits + "/" + etat.total + ")");
+    }
+  }
+
+  window.GameDetails = function (servername, serverurl, mapname, maxplayers, steamid, gamemode, volume, language) {
+    if (mapname) { el("infos").textContent = "Carte : " + mapname; }
+    if (typeof volume === "number" && !isNaN(volume)) { volumeJeu = borne(volume, 0, 1); }
+    lancerMusique();
+    viser(2);
+  };
+
+  window.SetFilesTotal = function (total) {
+    etat.total = parseInt(total, 10) || 0;
+    etat.restant = etat.total;
+    majFichiers();
+  };
+
+  window.SetFilesNeeded = function (needed) {
+    etat.restant = parseInt(needed, 10) || 0;
+    majFichiers();
+  };
+
+  window.DownloadingFile = function (fileName) {
+    var nom = String(fileName || "").split("/").pop();
+    if (nom) { texte("Téléchargement : " + nom); }
+    etat.maj = new Date().getTime();
+  };
+
+  window.SetStatusChanged = function (status) {
+    var s = String(status || "");
+    for (var i = 0; i < ETAPES.length; i++) {
+      if (ETAPES[i][0].test(s)) { viser(ETAPES[i][1]); texte(ETAPES[i][2]); return; }
+    }
+    var m = s.match(/(\d+)\s*(?:\/|of|sur)\s*(\d+)/i); // ex : "Downloading ... (3/45)"
+    if (m && +m[2] > 0) {
+      viser(10 + 60 * borne(+m[1] / +m[2], 0, 1));
+      texte((/download/i.test(s) ? "Téléchargement des addons… " : "") + "(" + m[1] + "/" + m[2] + ")");
+      return;
+    }
+    if (s) { texte(s); viser(etat.cible + 1); }
+  };
+
+  // Calcul de la progression (fluide)
+  setInterval(function () {
+    if (etat.affiche < etat.cible) {
+      etat.affiche += Math.max(0.15, (etat.cible - etat.affiche) * 0.08);
+      if (etat.affiche > etat.cible) { etat.affiche = etat.cible; }
+    } else if (new Date().getTime() - etat.maj > 1500 && etat.affiche < Math.min(etat.cible + 4, 98)) {
+      etat.affiche += 0.02; // avance tout doucement pendant les longues étapes
+    }
+    etat.affiche = borne(etat.affiche, 0, 99);
+    el("pourcent").textContent = Math.floor(etat.affiche) + " %";
+  }, 50);
+
+  /* ---------- Animation de la jauge de chakra ---------- */
+  var barre = el("barre"), remplissage = el("remplissage"), flammes = el("flammes"), tete = el("tete"), zoneEtincelles = el("etincelles");
+  var debut = maintenant(), derniereEtincelle = 0, nbEtincelles = 0;
+
+  function etincelle(largeurPx) {
+    if (nbEtincelles > 26 || largeurPx < 6) { return; }
+    var u = Math.min(window.innerWidth / 100, window.innerHeight * 1.7778 / 100);
+    var e = document.createElement("i");
+    var taille = (0.22 + Math.random() * 0.3) * u;
+    var duree = 700 + Math.random() * 900;
+    e.className = "etincelle";
+    e.style.width = e.style.height = taille + "px";
+    e.style.marginLeft = (-taille / 2) + "px";
+    e.style.left = (Math.pow(Math.random(), 0.6) * largeurPx) + "px";
+    e.style.webkitTransition = e.style.transition = "transform " + duree + "ms ease-out, opacity " + duree + "ms ease-in";
+    zoneEtincelles.appendChild(e);
+    nbEtincelles++;
+    void e.offsetWidth; // démarre la transition
+    var dx = (Math.random() - 0.5) * 2.2 * u, dy = -(1.2 + Math.random() * 2.6) * u;
+    e.style.webkitTransform = e.style.transform = "translate(" + dx + "px," + dy + "px) scale(.25)";
+    e.style.opacity = 0;
+    setTimeout(function () { if (e.parentNode) { e.parentNode.removeChild(e); } nbEtincelles--; }, duree + 50);
+  }
+
+  /* ---------- Flux de chakra : sphère qui tourbillonne, flamme qui s'élève, courant qui remplit la jauge ---------- */
+  var flux = (function () {
+    var cv = el("fluxChakra");
+    if (!cv || !cv.getContext) { return null; }
+    var ctx = cv.getContext("2d");
+    if (!ctx) { return null; }
+    var W = 2, H = 2, U = 1, CX = 0, CY = 0, echelle = 1, debutU = 2;
+    var BLEU = [40, 120, 255], PROFOND = [18, 52, 190], BLANC = [235, 252, 255];
+    var R_S = 1.7; // rayon de la sphère (en unités U)
+
+    function sprite(c, dense) { // tache lumineuse douce, calculée une seule fois
+      var s = toile(64, 64), g = s.getContext("2d");
+      var d = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+      d.addColorStop(0, rgba(c, 1));
+      d.addColorStop(dense ? 0.25 : 0.4, rgba(c, dense ? 0.8 : 0.5));
+      d.addColorStop(1, rgba(c, 0));
+      g.fillStyle = d; g.fillRect(0, 0, 64, 64);
+      return s;
+    }
+    var SP = { blanc: sprite(BLANC, true), cyan: sprite(CYAN, false), bleu: sprite(BLEU, false), profond: sprite(PROFOND, false) };
+
+    function redim() {
+      var r = cv.getBoundingClientRect();
+      var dpr = Math.min(window.devicePixelRatio || 1, 2);
+      W = cv.width = Math.max(2, Math.round(r.width * dpr));
+      H = cv.height = Math.max(2, Math.round(r.height * dpr));
+      U = W / 12; CX = 6 * U; CY = 9 * U;
+      echelle = r.width > 0 ? W / r.width : 1;
+      var rb = el("barre").getBoundingClientRect(), uCss = r.width / 12;
+      if (uCss > 0) { debutU = (rb.left - (r.left + 6 * uCss)) / uCss; } // distance sphère -> début de la jauge
+    }
+    redim();
+    window.addEventListener("resize", redim);
+
+    function P(sp, ux, uy, tailleU, alpha) { // dessine une tache (coordonnées en unités U, centrées sur la sphère)
+      var taille = tailleU * U;
+      if (alpha <= 0.003 || taille <= 0.5) { return; }
+      ctx.globalAlpha = alpha > 1 ? 1 : alpha;
+      ctx.drawImage(SP[sp], CX + ux * U - taille / 2, CY + uy * U - taille / 2, taille, taille);
+    }
+
+    // 4 anneaux de particules inclinés différemment : une sphère d'énergie qui tourne sur elle-même
+    var tourbillon = [], plans = [[-0.45, 0.45], [0.55, 0.52], [1.45, 0.36], [0.1, 0.95]];
+    for (var i = 0; i < 90; i++) {
+      var pl = plans[i % 4];
+      tourbillon.push({
+        a: Math.random() * Math.PI * 2,
+        r: 0.4 + Math.random() * 0.65,
+        w: (1.6 + Math.random() * 1.8) * (i % 2 ? -1 : 1),
+        inc: pl[0] + (Math.random() - 0.5) * 0.25,
+        ecr: pl[1],
+        t: 0.36 + Math.random() * 0.55,
+        al: 0.2 + Math.random() * 0.25,
+        sp: Math.random() < 0.15 ? "blanc" : (Math.random() < 0.6 ? "cyan" : "bleu"),
+        ph: Math.random() * 6.28
+      });
+    }
+    // fumée de chakra : grandes volutes très douces autour de la sphère
+    function nouvelleFumee(auHasard) {
+      return { x: (Math.random() - 0.5) * 1.3 * R_S, y: (Math.random() - 0.2) * R_S,
+               vx: (Math.random() - 0.5) * 0.25, vy: -(0.5 + Math.random() * 0.9),
+               age: auHasard ? Math.random() * 2.6 : 0, vie: 1.9 + Math.random() * 1.3,
+               t: 1.4 + Math.random() * 1.4, sp: Math.random() < 0.35 ? "cyan" : "bleu", ph: Math.random() * 6.28 };
+    }
+    var fumee = [];
+    for (var m = 0; m < 24; m++) { fumee.push(nouvelleFumee(true)); }
+    var flammesP = [], courant = [], accF = 0, accC = 0, temps = 0, attente = 0;
+
+    function dessiner(dt, pct, largeurPx) {
+      temps += dt;
+      var pouls = 1 + 0.07 * Math.sin(temps * 3.1);
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      ctx.globalCompositeOperation = "source-over";
+      ctx.globalAlpha = 1;
+      ctx.clearRect(0, 0, W, H);
+      ctx.globalCompositeOperation = "lighter";
+
+      // halo
+      P("profond", 0, 0, 7.2 * pouls, 0.4);
+      P("bleu", 0, 0, 4.6 * pouls, 0.4);
+      ctx.globalCompositeOperation = "screen"; // les lumières s'additionnent sans tout brûler en blanc
+
+      // enveloppe de la sphère : un liseré lumineux qui lui donne du volume
+      ctx.globalAlpha = 1;
+      var rS = R_S * U * pouls;
+      var env = ctx.createRadialGradient(CX, CY, rS * 0.55, CX, CY, rS * 1.08);
+      env.addColorStop(0, rgba(CYAN, 0));
+      env.addColorStop(0.72, rgba(CYAN, 0.2));
+      env.addColorStop(0.9, rgba([200, 245, 255], 0.2));
+      env.addColorStop(1, rgba(CYAN, 0));
+      ctx.fillStyle = env;
+      ctx.beginPath(); ctx.arc(CX, CY, rS * 1.08, 0, Math.PI * 2); ctx.fill();
+
+      // fumée
+      for (var i = 0; i < fumee.length; i++) {
+        var fu = fumee[i];
+        fu.age += dt;
+        if (fu.age >= fu.vie) { fumee[i] = fu = nouvelleFumee(false); }
+        var kf = fu.age / fu.vie;
+        fu.x += (fu.vx + Math.sin(temps * 1.3 + fu.ph) * 0.25) * dt;
+        fu.y += fu.vy * dt;
+        P(fu.sp, fu.x, fu.y, fu.t * (0.8 + 0.7 * kf), 0.13 * Math.sin(Math.PI * kf));
+      }
+
+      // anneaux de sceau : traits fins qui tournent autour de la sphère
+      ctx.globalAlpha = 1;
+      ctx.lineWidth = Math.max(1, 0.06 * U);
+      for (var k = 0; k < 2; k++) {
+        ctx.save();
+        ctx.translate(CX, CY);
+        ctx.rotate((k ? -0.5 : 0.35) + Math.sin(temps * 0.4 + k) * 0.12);
+        if (ctx.setLineDash) { ctx.setLineDash([1.0 * U, 0.38 * U, 0.22 * U, 0.38 * U]); ctx.lineDashOffset = (k ? 1 : -1) * temps * 1.6 * U; }
+        ctx.strokeStyle = rgba(CYAN, k ? 0.34 : 0.46);
+        ctx.shadowColor = rgba(CYAN, 0.95);
+        ctx.shadowBlur = 0.4 * U;
+        ctx.beginPath();
+        if (ctx.ellipse) { ctx.ellipse(0, 0, (k ? 3.0 : 2.5) * U, (k ? 0.78 : 0.95) * U, 0, 0, Math.PI * 2); }
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      // tourbillon (chaque particule laisse une courte traînée)
+      for (var j = 0; j < tourbillon.length; j++) {
+        var p = tourbillon[j];
+        p.a += p.w * dt;
+        var rr = p.r * R_S * (1 + 0.07 * Math.sin(temps * 2.3 + p.ph));
+        var ci = Math.cos(p.inc), si = Math.sin(p.inc), sens = p.w > 0 ? 1 : -1;
+        for (var q = 0; q < 6; q++) {
+          var a = p.a - q * 0.08 * sens;
+          var ex = rr * Math.cos(a), ey = rr * Math.sin(a) * p.ecr;
+          var prof = 0.5 + 0.5 * Math.sin(a); // plus lumineux devant, plus sombre derrière
+          P(p.sp, ci * ex - si * ey, si * ex + ci * ey, p.t * (1 - q * 0.12), p.al * prof * (1 - q * 0.16));
+        }
+      }
+
+      // coeur
+      P("cyan", 0, 0, 2.4 * pouls, 0.34);
+      P("blanc", 0, 0, 0.8 * (2 - pouls), 0.42);
+
+      // flamme de chakra qui s'élève en ondulant
+      accF += dt * 95;
+      while (accF > 1) {
+        accF -= 1;
+        flammesP.push({
+          x: (Math.random() - 0.5) * 0.85 * R_S, y: -0.5 * R_S - Math.random() * 0.35 * R_S,
+          vx: (Math.random() - 0.5) * 0.35, vy: -(3.0 + Math.random() * 2.4),
+          age: 0, vie: 0.85 + Math.random() * 0.8, t: 0.7 + Math.random() * 0.55
+        });
+      }
+      for (var f = flammesP.length - 1; f >= 0; f--) {
+        var fl = flammesP[f];
+        fl.age += dt;
+        if (fl.age >= fl.vie) { flammesP.splice(f, 1); continue; }
+        var k2 = fl.age / fl.vie;
+        fl.vx += 0.3 * dt;          // la pointe s'incurve doucement vers la jauge
+        fl.vy *= (1 - 0.3 * dt);
+        var vague = Math.sin(temps * 4.2 + fl.y * 0.9) * 0.55 * k2; // ondulation commune : la flamme « danse »
+        fl.x += (fl.vx + vague) * dt;
+        fl.y += fl.vy * dt;
+        var taille = fl.t * (1.3 - k2);
+        var al = (k2 < 0.22 ? k2 / 0.22 : 1) * (1 - k2);
+        P(k2 < 0.35 ? "cyan" : "bleu", fl.x, fl.y, taille * 1.7, al * 0.32);
+        P(k2 < 0.3 ? "blanc" : "cyan", fl.x, fl.y, taille * 0.9, al * 0.46);
+      }
+
+      // courant d'énergie qui part de la sphère et remplit la jauge
+      var finU = debutU + Math.min(4.2, (largeurPx * echelle) / U);
+      if (pct > 0.5) {
+        accC += dt * 30;
+        while (accC > 1) {
+          accC -= 1;
+          courant.push({ x: 0.85 * R_S, y: (Math.random() - 0.5) * 0.5, vx: 4.5 + Math.random() * 3.5,
+                         ph: Math.random() * 6.28, t: 0.22 + Math.random() * 0.28 });
+        }
+      }
+      for (var c2 = courant.length - 1; c2 >= 0; c2--) {
+        var cp = courant[c2];
+        cp.x += cp.vx * dt;
+        cp.y += Math.sin(temps * 9 + cp.ph) * 0.4 * dt;
+        if (cp.x > finU) { courant.splice(c2, 1); continue; }
+        var k3 = cp.x / Math.max(0.1, finU);
+        P("cyan", cp.x, cp.y, cp.t * 2.2, 0.4 * (1 - k3));
+        P("blanc", cp.x, cp.y, cp.t, 0.7 * (1 - k3));
+      }
+      ctx.globalAlpha = 1;
+      ctx.globalCompositeOperation = "source-over";
+    }
+
+    // ~30 images/s pour ménager le PC des joueurs pendant le chargement
+    function maj(dt, pct, largeurPx) {
+      attente += dt;
+      if (attente < 0.031) { return; }
+      var pas = Math.min(attente, 0.06);
+      attente = 0;
+      dessiner(pas, pct, largeurPx);
+    }
+    return { maj: maj };
+  })();
+
+  var derniereImage = 0;
+  function animer(t) {
+    var dt = derniereImage ? Math.min(0.05, Math.max(0, (t - derniereImage) / 1000)) : 0.016;
+    derniereImage = t;
+    var s = (t - debut) / 1000;
+    for (var i = 0; i < calques.length; i++) {
+      var c = calques[i];
+      var pos = (s * c.vitesse) % c.largeur;
+      c.e.style.backgroundPosition = pos + "px 0";
+    }
+    var pct = etat.affiche;
+    var largeurBarre = barre.offsetWidth;
+    var largeurPx = largeurBarre * pct / 100;
+    remplissage.style.width = pct + "%";
+    flammes.style.width = pct + "%";
+    tete.style.left = pct + "%";
+    tete.style.opacity = pct > 0.6 ? 1 : 0;
+    if (t - derniereEtincelle > 85) { derniereEtincelle = t; etincelle(largeurPx); }
+    if (flux) { try { flux.maj(dt, pct, largeurPx); } catch (e) { flux = null; } }
+    prochaineImage(animer);
+  }
+  prochaineImage(animer);
+
+  /* ---------- Démo (ouverture du fichier sur ton PC, ou adresse avec ?demo) ---------- */
+  if (location.protocol === "file:" || /[?&]demo/.test(location.search)) {
+    var demo = function () {
+      etat.total = 0; etat.restant = 0; etat.cible = 0; etat.affiche = 0;
+      var t = 0, pas = function (ms, f) { t += ms; setTimeout(f, t); };
+      pas(400, function () { window.GameDetails("SHD | Naruto RP", "", "rp_konoha", 64, "76561198000000000", "darkrp", 1, "fr"); });
+      pas(900, function () { window.SetStatusChanged("Retrieving server info..."); });
+      pas(1200, function () { window.SetFilesTotal(60); });
+      for (var k = 59; k >= 0; k--) {
+        (function (n) {
+          pas(110, function () { window.DownloadingFile("materials/shd/texture_" + n + ".vtf"); window.SetFilesNeeded(n); });
+        })(k);
+      }
+      var suite = ["Sending client info...", "Client info sent!", "Received all Lua files we needed!", "Retrieving string tables...", "Starting Lua...", "Lua Started!"];
+      for (var j = 0; j < suite.length; j++) {
+        (function (s) { pas(1600, function () { window.SetStatusChanged(s); }); })(suite[j]);
+      }
+      pas(4500, demo);
+    };
+    demo();
+  }
+})();
+</script>
+</body>
+</html>
